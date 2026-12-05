@@ -41,6 +41,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalClipboardManager
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import com.splitrupee.data.JsonCodec
 import com.splitrupee.domain.Group
 import com.splitrupee.domain.Money
 import com.splitrupee.domain.SplitCalculator
@@ -179,7 +180,7 @@ private fun ImportDialog(onDismiss: () -> Unit, onImport: (String) -> Unit) {
     val clipboard = LocalClipboardManager.current
     var text by remember {
         val clip = clipboard.getText()?.text.orEmpty()
-        mutableStateOf(if (clip.contains("\"app\":\"splitrupee\"")) clip else "")
+        mutableStateOf(if (JsonCodec.decodeSharedGroup(clip) != null) clip else "")
     }
     AlertDialog(
         onDismissRequest = onDismiss,
