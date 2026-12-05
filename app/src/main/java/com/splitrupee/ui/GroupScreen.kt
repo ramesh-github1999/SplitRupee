@@ -474,6 +474,8 @@ private fun MembersDialog(vm: MainViewModel, group: Group, onDismiss: () -> Unit
 
 // ---------------------------------------------------------------- Shared bits
 
+/** Shows everyone in the group as tappable chips, so it's obvious anyone can be picked. */
+@OptIn(androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
 @Composable
 fun MemberPicker(
     label: String,
@@ -481,18 +483,18 @@ fun MemberPicker(
     selectedId: String,
     onSelect: (String) -> Unit,
 ) {
-    var open by remember { mutableStateOf(false) }
-    val selectedName = members.firstOrNull { it.id == selectedId }?.name ?: "Choose"
-    Column {
+    Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
         Text(label, style = MaterialTheme.typography.labelMedium)
-        Box {
-            OutlinedButton(onClick = { open = true }, modifier = Modifier.fillMaxWidth()) {
-                Text(selectedName)
-            }
-            DropdownMenu(expanded = open, onDismissRequest = { open = false }) {
-                members.forEach { m ->
-                    DropdownMenuItem(text = { Text(m.name) }, onClick = { onSelect(m.id); open = false })
-                }
+        androidx.compose.foundation.layout.FlowRow(
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+            verticalArrangement = Arrangement.spacedBy(4.dp),
+        ) {
+            members.forEach { m ->
+                androidx.compose.material3.FilterChip(
+                    selected = m.id == selectedId,
+                    onClick = { onSelect(m.id) },
+                    label = { Text(m.name) },
+                )
             }
         }
     }
