@@ -12,6 +12,8 @@ jobs:
   build:
     runs-on: ubuntu-latest
     timeout-minutes: 30
+    permissions:
+      contents: write
     steps:
       - uses: actions/checkout@v4
 
@@ -59,6 +61,18 @@ jobs:
           mkdir -p out
           cp app/build/outputs/apk/debug/*.apk out/SplitRupee-debug.apk
           cp app/build/outputs/apk/release/*.apk out/SplitRupee-release.apk
+
+      # One stable download link for friends: the "latest" release always holds the newest APK.
+      - name: Publish latest release
+        if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release delete latest --yes --cleanup-tag || true
+          gh release create latest out/SplitRupee-release.apk \
+            --title "SplitRupee (latest)" \
+            --notes "Latest build from commit ${GITHUB_SHA::7}. Download SplitRupee-release.apk and tap it to install." \
+            --target "$GITHUB_SHA"
 
       - name: Upload debug APK
         uses: actions/upload-artifact@v4
