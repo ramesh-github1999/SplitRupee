@@ -69,9 +69,10 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           gh release delete latest --yes --cleanup-tag || true
-          gh release create latest out/SplitRupee-release.apk \
+          cp out/SplitRupee-release.apk out/SplitRupee.apk
+          gh release create latest out/SplitRupee.apk \
             --title "SplitRupee (latest)" \
-            --notes "Latest build from commit ${GITHUB_SHA::7}. Download SplitRupee-release.apk and tap it to install." \
+            --notes "Latest build from commit ${GITHUB_SHA::7}. Download SplitRupee.apk and tap it to install." \
             --target "$GITHUB_SHA"
 
       - name: Upload debug APK
