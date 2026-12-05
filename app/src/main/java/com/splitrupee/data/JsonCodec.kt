@@ -25,22 +25,49 @@ object JsonCodec {
         return (0 until arr.length()).map { group(arr.getJSONObject(it)) }
     }
 
+    private const val SHARE_PREFIX = "SPLITRUPEE:"
+    private val shareToken = Regex("SPLITRUPEE:([A-Za-z0-9_-]+)")
+
     fun encodeGroup(g: Group): String = JSONObject()
         .put("app", FORMAT)
         .put("v", VERSION)
         .put("group", group(g))
         .toString()
 
-    /** Accepts a whole shared message; pulls out the JSON between the first '{' and last '}'. */
-    fun decodeSharedGroup(text: String): Group? = try {
-        val start = text.indexOf('{')
-        val end = text.lastIndexOf('}')
-        if (start < 0 || end <= start) null else {
-            val root = JSONObject(text.substring(start, end + 1))
-            if (root.optString("app") != FORMAT) null else group(root.getJSONObject("group"))
+    /** Short one-line code for sharing: SPLITRUPEE:<compressed group>. Safe to paste in any chat. */
+    fun encodeShareCode(g: Group): String {
+        val bytes = java.io.ByteArrayOutputStream().also { out ->
+            java.util.zip.GZIPOutputStream(out).use { it.write(encodeGroup(g).toByteArray(Charsets.UTF_8)) }
+        }.toByteArray()
+        return SHARE_PREFIX + java.util.Base64.getUrlEncoder().withoutPadding().encodeToString(bytes)
+    }
+
+    /**
+     * Finds a shared group anywhere in a pasted message: either the short SPLITRUPEE: code or
+     * the older plain-JSON format. Returns null if there isn't one.
+     */
+    fun decodeSharedGroup(text: String): Group? {
+        shareToken.find(text)?.let { m ->
+            try {
+                val bytes = java.util.Base64.getUrlDecoder().decode(m.groupValues[1])
+                val json = java.util.zip.GZIPInputStream(bytes.inputStream()).use { it.readBytes() }
+                    .toString(Charsets.UTF_8)
+                val root = JSONObject(json)
+                if (root.optString("app") == FORMAT) return group(root.getJSONObject("group"))
+            } catch (e: Exception) {
+                // fall through to the older format
+            }
         }
-    } catch (e: Exception) {
-        null
+        return try {
+            val start = text.indexOf('{')
+            val end = text.lastIndexOf('}')
+            if (start < 0 || end <= start) null else {
+                val root = JSONObject(text.substring(start, end + 1))
+                if (root.optString("app") != FORMAT) null else group(root.getJSONObject("group"))
+            }
+        } catch (e: Exception) {
+            null
+        }
     }
 
     private fun group(g: Group) = JSONObject()

@@ -13,10 +13,11 @@ Native Kotlin + Jetpack Compose. No account, no server, no ads: data stays on yo
 - **Balances**: who gets back money and who owes.
 - **Settle up**: the fewest payments that clear everyone (e.g. if A owes B and B owes C, A just pays C).
   Tap **Record** when someone pays (edit the amount for a part payment), or record any other payment.
-- **Share with friends**: tap the share icon in a group and send it on WhatsApp/Telegram/etc.
-  Your friend copies the whole message, opens SplitRupee, taps **Import** and pastes. If they
-  already have the group, the two copies are **merged** (new expenses, deletions and new people all carry over).
-  When they add things, they share back the same way.
+- **Share with friends**: tap the share icon in a group and send it on WhatsApp/Telegram/etc. The message
+  includes the install link, so a friend without the app can install it first. They then copy the whole
+  message and open SplitRupee, and the app offers to add the group (or merge your changes if they already
+  have it). **Import** on the groups screen does the same by hand. Merging keeps new expenses, deletions
+  and new people from both sides. When they add things, they share back the same way.
 - Tap any expense or settlement to see the split or delete it. Long-lived data is stored in the app's
   private storage (`data.json`) and is kept across app updates.
 
@@ -82,7 +83,7 @@ Command line (needs JDK 17 + Android SDK): `./gradlew testDebugUnitTest assemble
 
 ## How sharing works (and the upgrade path)
 
-Right now each phone has its own copy and you sync by sharing a message. It works without any setup,
+Right now each phone has its own copy and you sync by sharing a message (a one-line `SPLITRUPEE:` code in the text). It works without any setup,
 but it's manual: someone has to share after adding expenses.
 
 For automatic live sync between phones, the next step would be **Firebase Firestore** (free tier is

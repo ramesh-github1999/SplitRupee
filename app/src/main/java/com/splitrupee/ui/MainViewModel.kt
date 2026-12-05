@@ -24,6 +24,8 @@ sealed interface Screen {
     data class AddExpense(val groupId: String) : Screen
 }
 
+const val INSTALL_LINK = "https://github.com/suman-kumar24/SplitRupee/releases/latest/download/SplitRupee.apk"
+
 class MainViewModel(app: Application) : AndroidViewModel(app) {
 
     private val repo = Repository(File(app.filesDir, "data.json"))
@@ -111,14 +113,43 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
 
     // ---- Sharing with friends (no server: send the group as a message, friend pastes it) ----
     fun shareText(group: Group): String =
-        "SplitRupee group \"${group.name}\" (total ${Money.format(group.totalSpentPaise)}).\n" +
-            "To add it: open SplitRupee, tap Import, and paste this whole message.\n\n" +
-            JsonCodec.encodeGroup(group)
+        "Join my SplitRupee group \"${group.name}\" (${Money.format(group.totalSpentPaise)} spent so far)\n\n" +
+            "1. Install the app (skip if you have it):\n$INSTALL_LINK\n\n" +
+            "2. Copy this whole message, then open SplitRupee. It will offer to add the group.\n\n" +
+            JsonCodec.encodeShareCode(group)
+
+    // ---- A shared group found on the clipboard when the app is opened ----
+    var clipboardOffer by mutableStateOf<Group?>(null)
+        private set
+    private var lastOfferedClip: String? = null
+
+    /** Called when the app comes to the front with whatever text is on the clipboard. */
+    fun checkClipboard(text: String?) {
+        if (text.isNullOrBlank() || text == lastOfferedClip) return
+        val group = JsonCodec.decodeSharedGroup(text) ?: return
+        lastOfferedClip = text
+        // Don't nag if we already have exactly this version of the group.
+        val mine = groups.value.firstOrNull { it.id == group.id }
+        if (mine != null && Merge.groups(mine, group) == mine) return
+        clipboardOffer = group
+    }
+
+    fun acceptOffer(): String {
+        val group = clipboardOffer ?: return ""
+        clipboardOffer = null
+        return importGroup(group)
+    }
+
+    fun dismissOffer() { clipboardOffer = null }
 
     /** Returns a short message for the user. */
     fun importShared(text: String): String {
         val incoming = JsonCodec.decodeSharedGroup(text)
             ?: return "That doesn't look like a shared SplitRupee group."
+        return importGroup(incoming)
+    }
+
+    private fun importGroup(incoming: Group): String {
         var result = ""
         repo.update { list ->
             val existing = list.firstOrNull { it.id == incoming.id }
