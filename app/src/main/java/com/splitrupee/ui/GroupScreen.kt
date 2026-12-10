@@ -252,7 +252,15 @@ private fun ActivityTab(vm: MainViewModel, group: Group) {
                     }
                 }
             },
-            confirmButton = { TextButton(onClick = { openExpense = null }) { Text("Close") } },
+            confirmButton = {
+                Row {
+                    TextButton(onClick = {
+                        openExpense = null
+                        vm.open(Screen.EditExpense(group.id, e.id))
+                    }) { Text("Edit") }
+                    TextButton(onClick = { openExpense = null }) { Text("Close") }
+                }
+            },
             dismissButton = {
                 TextButton(onClick = { vm.deleteExpense(group.id, e.id); openExpense = null }) {
                     Text("Delete", color = OwesColor)
